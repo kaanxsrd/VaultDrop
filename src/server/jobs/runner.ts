@@ -83,7 +83,7 @@ export async function runJobs(
   for (const name of run) {
     if (!(await queue.trigger(name))) throw new AppError("not_found", `Unknown job '${name}'.`);
   }
-  await queue.runOnce({ budgetMs: options.budgetMs ?? 50_000 });
+  await queue.runOnce({ budget: `${options.budgetMs ?? 50_000}ms` });
   const results: Record<string, JobResult> = {};
   for (const name of run) {
     const [latest] = await queue.list({ schedule: name, limit: 1 });
