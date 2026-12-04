@@ -32,6 +32,8 @@ const JOB_LABELS: Record<string, string> = {
   "deliver-webhooks": "Webhook delivery",
   "purge-metadata": "Metadata retention",
   "purge-housekeeping": "Housekeeping",
+  "groundwork.idempotency-cleanup": "Idempotency key cleanup",
+  "groundwork.rate-limit-cleanup": "Rate limit cleanup",
 };
 
 function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {

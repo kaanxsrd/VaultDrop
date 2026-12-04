@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { requireAccount, requireScope, resolveActor } from "@/server/http/actor";
 import { assertSameOrigin, json, readJson, route } from "@/server/http/route";
 import { withIdempotency } from "@/server/idempotency";
-import { deliverWebhooksAfterResponse } from "@/server/jobs/runner";
+import { runJobsAfterResponse } from "@/server/jobs/runner";
 import { enforceRateLimit, RULES } from "@/server/ratelimit";
 import { listSecrets, listSecretsSchema } from "@/server/secrets/queries";
 import { createSecret } from "@/server/secrets/service";
@@ -61,7 +61,7 @@ export const POST = route(async ({ req }) => {
     };
   });
 
-  deliverWebhooksAfterResponse();
+  runJobsAfterResponse();
   const id = result.body.id as string;
   return json(
     {

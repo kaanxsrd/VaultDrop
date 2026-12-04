@@ -38,6 +38,8 @@ const schema = z.object({
   CRON_SECRET: z.string().min(24).optional(),
   /** Run cleanup/webhook jobs inside the web process. Disable when running a dedicated worker. */
   JOBS_IN_PROCESS: bool.default(true),
+  /** Set by Vercel itself, where vercel.json's daily cron triggers the jobs. */
+  VERCEL: z.string().optional(),
   /** Trust X-Forwarded-For from a reverse proxy. Only enable behind a proxy that overwrites it. */
   TRUST_PROXY: bool.default(false),
   ADMIN_EMAILS: z.string().default(""),

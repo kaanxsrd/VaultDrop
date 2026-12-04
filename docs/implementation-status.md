@@ -29,7 +29,7 @@ Load-test latencies (session 1 on Node: contended redeem p50/p95 501/599 ms; ses
 - `.env.vercel` (gitignored, live secrets) holds the production config; import it into Vercel. It's intentionally not called `.env.production`, so local tools never auto-load it.
 - Neon PostgreSQL 18.6 (AWS us-east-2): **schema migrated** (23 tables, 2 migrations). Database-level `statement_timeout=15s`, `idle_in_transaction_session_timeout=20s` and `lock_timeout=10s` were verified as enforced through the pooled endpoint. Neon's pooler ignores the per-connection startup parameters the app used to rely on.
 - Microsoft 365 SMTP: STARTTLS login verified, and a real test email was sent through the app's `sendEmail()` path.
-- Vercel: `vercel.json` pins region `cle1` (next to Neon) and runs a daily cron to `/api/internal/jobs`. With `JOBS_IN_PROCESS=false`, webhooks are delivered after each request via `after()`. Better Auth rate limits now live in PostgreSQL so they hold across serverless instances.
+- Vercel: `vercel.json` pins region `cle1` (next to Neon) and runs a daily cron to `/api/internal/jobs`. With `JOBS_IN_PROCESS=false`, webhooks are delivered and due jobs run via `after()`, following requests that create, open or burn a secret. Better Auth rate limits now live in PostgreSQL so they hold across serverless instances.
 - Not yet done: creating the Vercel project, importing env vars, attaching the domain, and the first deploy and smoke test (see docs/deployment.md, "Vercel + Neon").
 
 ## Done and verified

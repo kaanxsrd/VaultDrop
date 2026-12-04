@@ -2,7 +2,7 @@ import { redeemSecretSchema, secretIdSchema } from "@/lib/validation/secrets";
 import { AppError } from "@/server/errors";
 import { clientIp } from "@/server/http/actor";
 import { json, readJson, route } from "@/server/http/route";
-import { deliverWebhooksAfterResponse } from "@/server/jobs/runner";
+import { runJobsAfterResponse } from "@/server/jobs/runner";
 import { enforceRateLimit, RULES } from "@/server/ratelimit";
 import { redeemSecret } from "@/server/secrets/service";
 
@@ -26,7 +26,7 @@ export const POST = route<{ id: string }>(async ({ req, params }) => {
 
   const result = await redeemSecret(params.id, parsed.data.proof);
   // Consumed, viewed, expired and lock-out transitions can all queue webhook events.
-  deliverWebhooksAfterResponse();
+  runJobsAfterResponse();
   if (result.ok) return json({ envelope: result.envelope, viewsRemaining: result.viewsRemaining });
 
   switch (result.reason) {

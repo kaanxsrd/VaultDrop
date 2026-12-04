@@ -104,13 +104,22 @@ export interface JobHealth {
   healthy: boolean;
 }
 
-/** A job is unhealthy if it has not succeeded within 3× its interval. */
+/** vercel.json's cron runs once a day, and on the Hobby plan anywhere within its hour. */
+const DAILY_CRON_MS = 26 * 60 * 60 * 1000;
+
+/**
+ * A job is unhealthy if it has not succeeded within 3× its interval. On Vercel only the daily cron
+ * is sure to run (runJobsAfterResponse needs traffic), so there it has a day.
+ */
 export async function jobHealth(): Promise<JobHealth[]> {
+  const daily = Boolean(env().VERCEL) && !env().JOBS_IN_PROCESS;
   return (await schedules(await jobs())).map((s) => ({
     job: s.name,
     lastSuccessAt: s.lastSuccessAt?.toISOString() ?? null,
     lastFailureAt: s.lastFailureAt?.toISOString() ?? null,
-    healthy: s.healthy,
+    healthy:
+      s.healthy ||
+      (daily && s.lastSuccessAt !== null && Date.now() - s.lastSuccessAt.getTime() < DAILY_CRON_MS),
   }));
 }
 
@@ -129,17 +138,24 @@ export async function recentJobRuns(limit = 50) {
 }
 
 /**
- * Serverless deployments (JOBS_IN_PROCESS=false) have no scheduler loop, so after a request that may
- * have queued webhook deliveries, deliver them once the response has been sent. Deliveries are
- * leased with SKIP LOCKED, so this never double-sends alongside the cron trigger.
+ * Serverless deployments (JOBS_IN_PROCESS=false) have no scheduler loop, so requests that create,
+ * open or burn a secret do its work once the response has been sent. Webhooks they may have queued
+ * go out at once; then every job that is due runs, so expired secrets are deleted while there is
+ * traffic instead of once a day, without a cron that keeps the database awake. Deliveries are
+ * leased with SKIP LOCKED and jobs run once per interval, so this is safe alongside the cron.
  */
-export function deliverWebhooksAfterResponse(): void {
+export function runJobsAfterResponse(): void {
   if (env().JOBS_IN_PROCESS) return;
   after(async () => {
     try {
       await deliverDueWebhooks();
     } catch (error) {
       logger.warn({ err: errorInfo(error) }, "post-response webhook delivery failed");
+    }
+    try {
+      await (await jobs()).runOnce({ budget: "10s" });
+    } catch (error) {
+      logger.warn({ err: errorInfo(error) }, "post-response jobs failed");
     }
   });
 }
