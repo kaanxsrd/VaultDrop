@@ -3,7 +3,7 @@ import { AppError } from "@/server/errors";
 import { clientIp } from "@/server/http/actor";
 import { manageAuthorization } from "@/server/http/manage";
 import { assertSameOrigin, json, route } from "@/server/http/route";
-import { deliverWebhooksAfterResponse } from "@/server/jobs/runner";
+import { runJobsAfterResponse } from "@/server/jobs/runner";
 import { enforceRateLimit, RULES } from "@/server/ratelimit";
 import { burnSecret } from "@/server/secrets/service";
 
@@ -17,6 +17,6 @@ export const POST = route<{ id: string }>(async ({ req, params }) => {
     throw new AppError("not_found", "Secret not found.");
   const authz = await manageAuthorization(req, "secrets:burn");
   const outcome = await burnSecret(params.id, authz);
-  deliverWebhooksAfterResponse();
+  runJobsAfterResponse();
   return json(outcome);
 });
